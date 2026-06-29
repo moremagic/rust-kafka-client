@@ -1,0 +1,67 @@
+x-var: &TOPIC_NAME "my-topic"
+
+services:
+  kafka-1:
+    image: confluentinc/cp-kafka:latest
+    ports:
+      - 9094:9094
+    environment:
+      CLUSTER_ID: 1
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,EXTERNAL://localhost:9094
+      KAFKA_BROKER_ID: 1
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093
+      ALLOW_PLAINTEXT_LISTENER: 'yes'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "true"
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+
+  kafka-init:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+    environment:
+      KAFKA_TOPIC: *TOPIC_NAME
+    command:
+      - bash
+      - -c
+      - |
+        kafka-topics --bootstrap-server kafka-1:9092 --create --if-not-exists --topic $${KAFKA_TOPIC} --partitions 2 --replication-factor 1
+        echo 'Topics created:'
+        kafka-topics --bootstrap-server kafka-1:9092 --list
+
+  app:
+    build: .
+    restart: always
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER: kafka-1:9092
+      KAFKA_TOPIC: *TOPIC_NAME
+      KAFKA_GROUP_ID: my-group
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui
+    restart: always
+    environment:
+      KAFKA_CLUSTERS_0_NAME: docker-kafka-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092
+    ports:
+      - 8080:8080
+    depends_on:
+      kafka-1:
+        condition: service_healthy

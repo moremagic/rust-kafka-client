@@ -6,3 +6,7 @@ edition = "2024"
 [dependencies]
 rdkafka = { version= "0.39.0", features = ["cmake-build"] }
 tokio = { version = "1.52.3", features = ["full"] }
+
+[dev-dependencies]
+testcontainers = "0.27.3"
+testcontainers-modules = { version = "0.15.0", features = ["kafka"] }

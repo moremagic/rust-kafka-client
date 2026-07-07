@@ -11,7 +11,7 @@ x-var-topic: &TOPIC_NAME "my-topic"
 
 services:
   kafka-1:
-    image: confluentinc/cp-kafka:7.6.0
+    image: confluentinc/cp-kafka:8.3.0
     ports:
       - 9094:9094
     environment:
@@ -26,7 +26,7 @@ services:
       retries: 5
 
   kafka-2:
-    image: confluentinc/cp-kafka:7.6.0
+    image: confluentinc/cp-kafka:8.3.0
     ports:
       - 9095:9095
     environment:
@@ -41,7 +41,7 @@ services:
       retries: 5
 
   kafka-3:
-    image: confluentinc/cp-kafka:7.6.0
+    image: confluentinc/cp-kafka:8.3.0
     ports:
       - 9096:9096
     environment:
@@ -56,7 +56,7 @@ services:
       retries: 5
 
   kafka-init:
-    image: confluentinc/cp-kafka:latest
+    image: confluentinc/cp-kafka:8.3.0
     depends_on:
       kafka-1:
         condition: service_healthy
